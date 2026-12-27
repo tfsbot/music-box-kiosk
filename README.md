@@ -13,6 +13,8 @@ Turns a spare Android phone into a simple music player and camera for a child. T
 
 The app has no internet permission, ads or tracking.
 
+<img src="docs/home.png" width="260" alt="Home screen with big Music, Camera and My Photos buttons and a speaker bar">
+
 ## Before you start
 
 - A phone with **Android 10 or newer**, and YouTube Music installed or available from the Play Store.
@@ -25,12 +27,12 @@ The app has no internet permission, ads or tracking.
 
 1. Factory reset the phone. **Skip** adding a Google account.
 2. Turn on USB debugging: Settings > About phone, tap *Build number* seven times, then Developer options > USB debugging.
-3. Build the app with `./build.sh` (see below).
+3. Download `MusicBoxKiosk.zip` from this project's Releases page and unzip it, or [build it yourself](#build).
 4. Plug the phone in, allow the computer on its screen, and run one of:
 
    ```
    powershell -ExecutionPolicy Bypass -File setup.ps1      # Windows
-   ./setup.sh                                              # macOS, Linux, Git Bash
+   bash setup.sh                                           # macOS, Linux, Git Bash
    ```
 
    To switch cellular off too, add `-NoCellular` (Windows) or `--no-cellular`.
@@ -40,7 +42,7 @@ The app has no internet permission, ads or tracking.
 
 ## Parent menu
 
-Press and hold **Music Box**, then enter the PIN: lock, pair a speaker, Wi-Fi, all Android settings, normal home screen, change PIN, or remove lockdown completely. Five wrong PINs block it for a minute.
+Press and hold **Music Box**, then enter the PIN: lock, pair a speaker, Wi-Fi, all Android settings, normal home screen, change PIN, or remove lockdown completely. Five wrong PINs block it for a minute, and each wrong one after that doubles the wait, up to an hour. Restarting does not reset this.
 
 **Forgotten PIN?** The only way back in is a factory reset, which erases the photos.
 
@@ -52,7 +54,7 @@ Needs JDK 17+ and the Android SDK (`build-tools;34.0.0`, `platforms;android-34`)
 ./build.sh
 ```
 
-The first build creates `signing.jks` and `signing.pass`. **Back them up and never share them.** A phone only accepts updates signed with the same key. To update a phone, build again and rerun the setup script; the PIN and settings are kept.
+The first build creates `signing.jks` and `signing.pass`. **Back them up and never share them.** A phone only accepts updates signed with the same key, so one set up from a release needs release updates, and one set up from your own build needs your builds. To update a phone, build again and rerun the setup script; the PIN and settings are kept.
 
 ## Known limits
 
@@ -61,4 +63,6 @@ The first build creates `signing.jks` and `signing.pass`. **Back them up and nev
 - Photos can still be copied off with a USB cable or by a parent who unlocks the phone. "Remove lockdown completely" also removes the photo protection.
 - Music with the screen off generally needs YouTube Premium. YouTube Music's own content settings still apply, so set those on the account.
 
-Not affiliated with Google, YouTube or BLU.
+## License
+
+[MIT](LICENSE). Not affiliated with Google, YouTube or BLU.

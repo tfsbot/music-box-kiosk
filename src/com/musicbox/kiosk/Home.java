@@ -23,7 +23,6 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.SystemClock;
 import android.os.UserManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -35,7 +34,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,8 +50,7 @@ public class Home extends Activity {
     private BluetoothProfile a2dp;
     private boolean restartingBt;
     private volatile boolean removed;
-    private int wrongPins;
-    private long pinBlockedUntil;
+    private Pin pin;
     private TextView battery, speaker, warning;
 
     private final BroadcastReceiver events = new BroadcastReceiver() {
@@ -74,6 +71,7 @@ public class Home extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("kiosk", MODE_PRIVATE);
+        pin = new Pin(prefs);
         dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
         admin = new ComponentName(this, Admin.class);
         if (isOwner()) for (String p : new String[]{"BLUETOOTH_CONNECT", "READ_EXTERNAL_STORAGE",
@@ -217,7 +215,7 @@ public class Home extends Activity {
 
     private void lockNow() {
         if (!isOwner()) { toast("Lockdown must be turned on over USB first"); return; }
-        if (!prefs.contains("pin")) { choosePin(this::lockNow); return; }
+        if (!pin.isSet()) { choosePin(this::lockNow); return; }
         prefs.edit().putBoolean("locked", true).apply();
         applyLock();
         refresh();
@@ -286,22 +284,27 @@ public class Home extends Activity {
         d.show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (e.length() < 4) { e.setError("At least 4 digits"); return; }
-            prefs.edit().putString("pin", hash(e.getText().toString())).apply();
+            pin.set(e.getText().toString());
             d.dismiss();
             if (then != null) then.run();
         });
     }
 
     private void askPin() {
-        if (!prefs.contains("pin")) { parentMenu(); return; }
-        if (SystemClock.elapsedRealtime() < pinBlockedUntil) { toast("Too many tries. Wait a minute."); return; }
+        if (!pin.isSet()) { parentMenu(); return; }
+        if (pinBlocked()) return;
         EditText e = pinField();
         new AlertDialog.Builder(this).setTitle("Parent PIN").setView(e).setNegativeButton("Cancel", null)
                 .setPositiveButton("OK", (d, w) -> {
-                    if (hash(e.getText().toString()).equals(prefs.getString("pin", ""))) { wrongPins = 0; parentMenu(); return; }
-                    toast("Wrong PIN");
-                    if (++wrongPins >= 5) { wrongPins = 0; pinBlockedUntil = SystemClock.elapsedRealtime() + 60000; }
+                    if (pin.check(e.getText().toString(), System.currentTimeMillis())) parentMenu();
+                    else if (!pinBlocked()) toast("Wrong PIN");
                 }).show();
+    }
+
+    private boolean pinBlocked() {
+        long min = (pin.blockedFor(System.currentTimeMillis()) + 59999) / 60000;
+        if (min > 0) toast("Too many wrong tries. Wait " + min + (min == 1 ? " minute." : " minutes."));
+        return min > 0;
     }
 
     private void parentMenu() {
@@ -352,13 +355,5 @@ public class Home extends Activity {
                 }).show();
     }
 
-    private static String hash(String pin) {
-        try {
-            StringBuilder s = new StringBuilder();
-            for (byte b : MessageDigest.getInstance("SHA-256").digest(("musicbox:" + pin).getBytes("UTF-8")))
-                s.append(String.format("%02x", b));
-            return s.toString();
-        } catch (Exception e) { throw new RuntimeException(e); }
-    }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 }

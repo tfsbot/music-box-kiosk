@@ -1,7 +1,8 @@
 # Never commit the signing key: anyone holding it can sign updates for installed phones.
 *.jks
 *.keystore
-signing.pass
+*.pass
 /build/
+/dist/
 *.apk
 *.idsig
